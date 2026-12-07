@@ -38,3 +38,13 @@ Base zero-shot chỉ đạt pass^k 0.07, nên baseline cần thắng là `few`. 
 - Bước 3 chạy với `--batch 8` (mặc định 16 bị hết bộ nhớ GPU ở prompt few-shot); không chạy many-shot, nên có thể base còn prompt tốt hơn `few`.
 - SQL của base đã thấp (0.17), nên regression check này khó phát hiện thiệt hại nhỏ.
 - Bước 4 chỉ đo 10 task, chạy trên máy và engine khác bước 3 (llama.cpp CPU so với HF trên T4), nên sampling không giống hệt.
+
+## Bonus · export với `--no-template-kwargs`
+Cùng 10 task, k = 3, không gửi `enable_thinking=false` cho llama-server. Kết quả ở `results/bonus_no_kwargs/`.
+
+| file | pass^k (có gửi → không gửi) | format (không gửi) | completion token, 30 lượt |
+|---|---|---|---|
+| n21-f16.gguf | 0.90 → 0.10 | 0.74 | 2658 → 6429 |
+| n21-Q4_K_M.gguf | 1.00 → 0.30 | 0.87 | 2730 → 6418 |
+
+Điểm giảm mạnh dù weights và file GGUF được tạo theo cùng cách. Nhiều khả năng do prompt lệch khỏi lúc train: model được train với khối `<think></think>` rỗng đặt sẵn, không gửi `enable_thinking=false` thì template không đặt khối đó và model tự viết dài. Dấu hiệu: 16/21 lượt hỏng (f16) và 14/18 (Q4_K_M) dừng ngay lượt đầu đúng ở trần 160 token. File kết quả không lưu nội dung câu trả lời nên chúng tôi chưa đọc trực tiếp phần model viết ra.
